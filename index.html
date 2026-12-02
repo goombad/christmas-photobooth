@@ -4,20 +4,28 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#e1f2d6">
-  <title>Merry Together | Christmas Photobooth</title>
+  <title>Keroppi Photo Booth</title>
   <link rel="stylesheet" href="style.css">
   <script src="booth.js" defer></script>
 </head>
 <body>
-  <header class="masthead">
-    <a href="./" class="brand"><span aria-hidden="true">✷</span> Merry Together</a>
-    <a class="quiet music-link" href="#spotify">Choose a Spotify song</a>
-  </header>
   <main>
-    <section class="intro" aria-labelledby="title">
-      <p class="eyebrow">KEROPPI CHRISTMAS PHOTOBOOTH</p>
-      <h1 id="title">Miles apart.<br><em>Merry together.</em></h1>
-      <p class="lede">Four poses, two places, one Christmas keepsake. Take your half, then send it to someone you miss.</p>
+    <h1 id="title">Keroppi Photo Booth</h1>
+    <section class="booth" aria-label="Photo strip preview">
+      <div class="sleeve">
+        <div class="keroppi" role="img" aria-label="Keroppi">
+          <span class="frog-eye left"></span><span class="frog-eye right"></span>
+          <span class="frog-cheek left"></span><span class="frog-cheek right"></span>
+          <span class="frog-mouth"></span>
+        </div>
+        <div class="slot"></div>
+        <div id="strip" class="strip">
+          <div id="frames" class="frames"></div>
+          <div class="strip-footer">KEROPPI CHRISTMAS PHOTOBOOTH</div>
+        </div>
+      </div>
+    </section>
+    <section class="intro" aria-label="Photo booth controls">
       <div class="controls">
         <button id="start" class="primary" type="button">Start my half</button>
         <button id="open" class="quiet" type="button">Open a friend’s half</button>
@@ -45,23 +53,6 @@
           <a id="spotify-open" target="_blank" rel="noopener">Open song in Spotify</a>
         </div>
       </section>
-    </section>
-    <section class="booth" aria-label="Photo strip preview">
-      <div class="sparkle top" aria-hidden="true">✧</div>
-      <div class="sparkle bottom" aria-hidden="true">✦</div>
-      <div class="sleeve">
-        <div class="keroppi" role="img" aria-label="Keroppi">
-          <span class="frog-eye left"></span><span class="frog-eye right"></span>
-          <span class="frog-cheek left"></span><span class="frog-cheek right"></span>
-          <span class="frog-mouth"></span>
-        </div>
-        <div class="slot"></div>
-        <div id="strip" class="strip">
-          <div class="strip-heading"><span>✶</span> Merry Together <span>✶</span></div>
-          <div id="frames" class="frames"></div>
-          <div class="strip-footer">KEROPPI CHRISTMAS PHOTOBOOTH</div>
-        </div>
-      </div>
     </section>
   </main>
   <dialog id="camera" aria-labelledby="camera-title">

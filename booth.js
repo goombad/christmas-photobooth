@@ -24,7 +24,6 @@ function render() {
         image.alt = label;
         frame.append(image);
       } else {
-        frame.textContent = isMine ? 'You' : 'Friend';
         frame.setAttribute('aria-label', label);
       }
       frames.push(frame);
@@ -154,7 +153,7 @@ async function shareHalf() {
   if (navigator.canShare?.({ files: [file] })) {
     try {
       await navigator.share({ files: [file], title: 'My Christmas photobooth half',
-        text: 'Open this file using “Open a friend’s half” in Merry Together. ' + new URL('./', location.href) });
+        text: 'Open this file using “Open a friend’s half” in the Keroppi Photo Booth. ' + new URL('./', location.href) });
       return;
     } catch (error) {
       if (error.name === 'AbortError') return;
@@ -198,7 +197,7 @@ async function downloadStrip() {
   const photoHeight = 270;
   const margin = 22;
   const gap = 8;
-  const top = 84;
+  const top = margin;
   canvas.width = margin * 2 + photoWidth * 2 + gap;
   canvas.height = top + poseCount * (photoHeight + gap) + 55;
   const context = canvas.getContext('2d');
@@ -206,8 +205,6 @@ async function downloadStrip() {
   context.fillRect(0, 0, canvas.width, canvas.height);
   context.textAlign = 'center';
   context.fillStyle = '#254536';
-  context.font = 'italic bold 38px Georgia';
-  context.fillText('✶  Merry Together  ✶', canvas.width / 2, 56);
   context.font = 'bold 18px system-ui';
   context.fillText('KEROPPI CHRISTMAS PHOTOBOOTH', canvas.width / 2, canvas.height - 24);
   try {
