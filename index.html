@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5efdf">
+  <title>Merry Together | Christmas Photobooth</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="booth.js" defer></script>
+</head>
+<body>
+  <header class="masthead">
+    <a href="./" class="brand"><span aria-hidden="true">✷</span> Merry Together</a>
+    <button id="music" class="quiet" type="button" aria-pressed="false">♫ Music off</button>
+  </header>
+  <main>
+    <section class="intro" aria-labelledby="title">
+      <p class="eyebrow">THE CHRISTMAS PHOTOBOOTH</p>
+      <h1 id="title">Miles apart.<br><em>Merry together.</em></h1>
+      <p class="lede">Four poses, two places, one Christmas keepsake. Take your half, then send it to someone you miss.</p>
+      <div class="controls">
+        <button id="start" class="primary" type="button">Start my half</button>
+        <button id="open" class="quiet" type="button">Open a friend’s half</button>
+        <input id="file" type="file" accept=".merry,application/json" hidden>
+      </div>
+      <p id="status" role="status" aria-live="polite">You’ll have three seconds for each pose.</p>
+      <div id="results" class="results" hidden>
+        <button id="share" class="primary" type="button">Send my half</button>
+        <button id="download" class="primary" type="button" hidden>Download photo strip</button>
+        <button id="retake" class="quiet" type="button">Retake my half</button>
+      </div>
+    </section>
+    <section class="booth" aria-label="Photo strip preview">
+      <div class="sparkle top" aria-hidden="true">✧</div>
+      <div class="sparkle bottom" aria-hidden="true">✦</div>
+      <div class="sleeve">
+        <div class="slot"></div>
+        <div id="strip" class="strip">
+          <div class="strip-heading"><span>✶</span> Merry Together <span>✶</span></div>
+          <div id="frames" class="frames"></div>
+          <div class="strip-footer">CHRISTMAS PHOTOBOOTH</div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <dialog id="camera" aria-labelledby="camera-title">
+    <div class="camera-bar"><h2 id="camera-title">Get ready</h2><button id="cancel" class="quiet" type="button">Cancel</button></div>
+    <div class="viewfinder"><video id="video" playsinline muted></video><span id="count" aria-hidden="true"></span></div>
+    <p id="camera-status" role="status"></p>
+    <button id="shoot" class="primary" type="button" disabled>Start countdown</button>
+  </dialog>
+</body>
+</html>
