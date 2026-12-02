@@ -105,7 +105,6 @@ function snap() {
   const cropHeight = height / scale;
   context.translate(width, 0);
   context.scale(-1, 1);
-  context.filter = 'grayscale(1)';
   context.drawImage(video, (video.videoWidth - cropWidth) / 2, (video.videoHeight - cropHeight) / 2,
     cropWidth, cropHeight, 0, 0, width, height);
   return canvas.toDataURL('image/jpeg', .83);
@@ -203,14 +202,14 @@ async function downloadStrip() {
   canvas.width = margin * 2 + photoWidth * 2 + gap;
   canvas.height = top + poseCount * (photoHeight + gap) + 55;
   const context = canvas.getContext('2d');
-  context.fillStyle = '#fffaf0';
+  context.fillStyle = '#fff0f5';
   context.fillRect(0, 0, canvas.width, canvas.height);
   context.textAlign = 'center';
-  context.fillStyle = '#19372c';
+  context.fillStyle = '#254536';
   context.font = 'italic bold 38px Georgia';
   context.fillText('✶  Merry Together  ✶', canvas.width / 2, 56);
   context.font = 'bold 18px system-ui';
-  context.fillText('CHRISTMAS PHOTOBOOTH', canvas.width / 2, canvas.height - 24);
+  context.fillText('KEROPPI CHRISTMAS PHOTOBOOTH', canvas.width / 2, canvas.height - 24);
   try {
     const columns = friendOnLeft ? [friend, mine] : [mine, friend];
     const images = await Promise.all(columns.flat().map(decode));
@@ -229,50 +228,37 @@ async function downloadStrip() {
   }
 }
 
-const melody = [[67,2],[64,1],[65,1],[67,2],[69,1],[69,1],[67,2],[65,1],[64,1],[62,2],[64,1],[65,1],
-  [67,2],[64,1],[65,1],[67,2],[69,1],[69,1],[67,2],[65,1],[64,1],[62,2],[60,2]];
-let audio;
-let musicLoop;
-function playCarol() {
-  let start = audio.currentTime + .06;
-  for (const [note, beats] of melody) {
-    const tone = audio.createOscillator();
-    const volume = audio.createGain();
-    tone.type = 'sine';
-    tone.frequency.value = 440 * 2 ** ((note - 69) / 12);
-    tone.connect(volume).connect(audio.destination);
-    volume.gain.setValueAtTime(0, start);
-    volume.gain.linearRampToValueAtTime(.10, start + .018);
-    volume.gain.exponentialRampToValueAtTime(.001, start + beats * .25);
-    tone.start(start);
-    tone.stop(start + beats * .25);
-    start += beats * .27;
-  }
-  musicLoop = setTimeout(playCarol, (start - audio.currentTime + .85) * 1000);
+function spotifyTrackId(value) {
+  const uri = /^spotify:track:([A-Za-z0-9]{22})$/.exec(value);
+  if (uri) return uri[1];
+  const url = new URL(value);
+  if (url.origin !== 'https://open.spotify.com') return null;
+  return /^\/(?:intl-[a-z-]+\/)?(?:embed\/)?track\/([A-Za-z0-9]{22})\/?$/i.exec(url.pathname)?.[1];
 }
 
-$('music').addEventListener('click', async () => {
-  const button = $('music');
-  button.disabled = true;
+$('spotify-form').addEventListener('submit', (event) => {
+  event.preventDefault();
+  const input = $('spotify-track');
+  const status = $('spotify-status');
+  let trackId;
   try {
-    if (audio) {
-      clearTimeout(musicLoop);
-      await audio.close();
-      audio = null;
-    } else {
-      audio = new AudioContext();
-      await audio.resume();
-      playCarol();
-    }
+    trackId = spotifyTrackId(input.value.trim());
   } catch {
-    if (audio && audio.state !== 'closed') await audio.close().catch(() => {});
-    audio = null;
-    $('status').textContent = 'Music couldn’t play in this browser.';
-  } finally {
-    button.setAttribute('aria-pressed', Boolean(audio));
-    button.textContent = audio ? '♫ Music on' : '♫ Music off';
-    button.disabled = false;
+    trackId = null;
   }
+  if (!trackId) {
+    input.setAttribute('aria-invalid', 'true');
+    status.textContent = 'Paste the link to an individual song from Spotify.';
+    input.focus();
+    return;
+  }
+  input.removeAttribute('aria-invalid');
+  const embed = $('spotify-embed');
+  const source = 'https://open.spotify.com/embed/track/' + trackId;
+  if (embed.src !== source) embed.src = source;
+  $('spotify-open').href = 'https://open.spotify.com/track/' + trackId;
+  $('spotify-player').hidden = false;
+  status.textContent = 'Press Play in the Spotify player to start your song.';
 });
 
 $('start').addEventListener('click', startCamera);

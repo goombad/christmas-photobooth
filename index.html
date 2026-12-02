@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f5efdf">
+  <meta name="theme-color" content="#e1f2d6">
   <title>Merry Together | Christmas Photobooth</title>
   <link rel="stylesheet" href="style.css">
   <script src="booth.js" defer></script>
@@ -11,11 +11,11 @@
 <body>
   <header class="masthead">
     <a href="./" class="brand"><span aria-hidden="true">✷</span> Merry Together</a>
-    <button id="music" class="quiet" type="button" aria-pressed="false">♫ Music off</button>
+    <a class="quiet music-link" href="#spotify">Choose a Spotify song</a>
   </header>
   <main>
     <section class="intro" aria-labelledby="title">
-      <p class="eyebrow">THE CHRISTMAS PHOTOBOOTH</p>
+      <p class="eyebrow">KEROPPI CHRISTMAS PHOTOBOOTH</p>
       <h1 id="title">Miles apart.<br><em>Merry together.</em></h1>
       <p class="lede">Four poses, two places, one Christmas keepsake. Take your half, then send it to someone you miss.</p>
       <div class="controls">
@@ -29,16 +29,37 @@
         <button id="download" class="primary" type="button" hidden>Download photo strip</button>
         <button id="retake" class="quiet" type="button">Retake my half</button>
       </div>
+      <section class="spotify" id="spotify" aria-labelledby="spotify-title">
+        <h2 id="spotify-title">Booth soundtrack</h2>
+        <p id="spotify-help"><a href="https://open.spotify.com/search" target="_blank" rel="noopener">Find a song on Spotify</a>, then select Share and copy the song link.</p>
+        <form id="spotify-form">
+          <label for="spotify-track">Spotify song link</label>
+          <div class="controls">
+            <input id="spotify-track" type="text" inputmode="url" autocomplete="off" spellcheck="false" required aria-describedby="spotify-help spotify-status">
+            <button class="primary" type="submit">Load song</button>
+          </div>
+        </form>
+        <p id="spotify-status" role="status"></p>
+        <div id="spotify-player" hidden>
+          <iframe id="spotify-embed" title="Spotify song player" height="152" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"></iframe>
+          <a id="spotify-open" target="_blank" rel="noopener">Open song in Spotify</a>
+        </div>
+      </section>
     </section>
     <section class="booth" aria-label="Photo strip preview">
       <div class="sparkle top" aria-hidden="true">✧</div>
       <div class="sparkle bottom" aria-hidden="true">✦</div>
       <div class="sleeve">
+        <div class="keroppi" role="img" aria-label="Keroppi">
+          <span class="frog-eye left"></span><span class="frog-eye right"></span>
+          <span class="frog-cheek left"></span><span class="frog-cheek right"></span>
+          <span class="frog-mouth"></span>
+        </div>
         <div class="slot"></div>
         <div id="strip" class="strip">
           <div class="strip-heading"><span>✶</span> Merry Together <span>✶</span></div>
           <div id="frames" class="frames"></div>
-          <div class="strip-footer">CHRISTMAS PHOTOBOOTH</div>
+          <div class="strip-footer">KEROPPI CHRISTMAS PHOTOBOOTH</div>
         </div>
       </div>
     </section>

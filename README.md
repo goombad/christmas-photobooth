@@ -1,6 +1,6 @@
 # Merry Together
 
-A Christmas photobooth for two people in different places. Each person takes four black-and-white webcam photos. The booth pairs the poses and exports a printable PNG.
+A pastel Keroppi Christmas photobooth for two people in different places. Each person takes four color webcam photos. The booth pairs the poses and exports a printable PNG.
 
 ## Run locally
 
@@ -18,3 +18,7 @@ Open http://localhost:8000 and allow camera access. For use across devices, serv
 4. Select **Download photo strip**. Your friend can send the PNG back to you.
 
 If you already have your friend’s file, open it before or after taking your poses. Camera frames stay in the browser until you download or share them. Save your half or the finished strip before reloading the page.
+
+## Choose a Spotify song
+
+Find a song on Spotify, copy its song link, and paste it into **Booth soundtrack**. Select **Load song**, then press Play in the Spotify player. Use **Open song in Spotify** if the player only offers a preview.
