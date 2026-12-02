@@ -4,7 +4,6 @@ const width = 640;
 const height = 480;
 const camera = $('camera');
 const video = $('video');
-const fileInput = $('file');
 let mine = [];
 let friend = [];
 let friendOnLeft = false;
@@ -30,24 +29,16 @@ function render() {
     }
   }
   $('frames').replaceChildren(...frames);
-  $('start').hidden = mine.length > 0;
-  $('results').hidden = mine.length === 0;
-  $('share').hidden = friend.length > 0;
-  $('download').hidden = friend.length === 0;
+  refreshControls();
 }
 
 function showResult() {
   render();
-  const strip = $('strip');
-  strip.classList.remove('printing');
   if (mine.length && friend.length) {
+    const strip = $('strip');
+    strip.classList.remove('printing');
     void strip.offsetWidth;
     strip.classList.add('printing');
-    $('status').textContent = 'Both halves are ready. Download your Christmas photo strip.';
-  } else {
-    $('status').textContent = mine.length
-      ? 'Your half is ready. Send it to your friend, or open theirs here.'
-      : 'Your friend’s half is ready. Take your four poses to finish the strip.';
   }
 }
 
@@ -58,12 +49,12 @@ function closeCapture() {
   if (camera.open) camera.close();
 }
 
-async function startCamera() {
+async function startCamera(side) {
   if (!navigator.mediaDevices?.getUserMedia) {
     $('status').textContent = 'Camera access requires HTTPS or localhost.';
     return;
   }
-  const capture = {};
+  const capture = { side };
   activeCapture = capture;
   $('shoot').disabled = true;
   $('count').textContent = '';
@@ -124,14 +115,26 @@ async function takePhotos() {
       }
       if (activeCapture !== capture) return;
       photos.push(snap());
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        $('flash').animate?.([{ opacity: .9 }, { opacity: 0 }], {
+          duration: 270,
+          easing: 'ease-out',
+        });
+      }
       $('count').textContent = '✦';
       await new Promise((resolve) => setTimeout(resolve, 350));
       if (activeCapture !== capture) return;
     }
-    mine = photos;
     closeCapture();
-    showResult();
-    (friend.length ? $('download') : $('share')).focus();
+    if (roomId) {
+      pendingPhotos = photos;
+      await syncPhotos();
+    } else {
+      if (capture.side === 'right') friend = photos;
+      else mine = photos;
+      showResult();
+      (friend.length ? $('download') : $('second')).focus();
+    }
   } catch {
     closeCapture();
     $('status').textContent = 'The camera stopped during capture. Try taking your poses again.';
@@ -145,42 +148,6 @@ function save(blob, name) {
   link.download = name;
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
-async function shareHalf() {
-  const file = new File([JSON.stringify({ version: 1, photos: mine })], 'merry-together.merry',
-    { type: 'application/json' });
-  if (navigator.canShare?.({ files: [file] })) {
-    try {
-      await navigator.share({ files: [file], title: 'My Christmas photobooth half',
-        text: 'Open this file using “Open a friend’s half” in the Keroppi Photo Booth. ' + new URL('./', location.href) });
-      return;
-    } catch (error) {
-      if (error.name === 'AbortError') return;
-    }
-  }
-  save(file, file.name);
-  $('status').textContent = 'Send the .merry file and this booth’s web address to your friend.';
-}
-
-async function loadHalf() {
-  const file = fileInput.files[0];
-  fileInput.value = '';
-  if (!file) return;
-  try {
-    if (file.size > 5_000_000) throw new Error('File too large');
-    const { version, photos } = JSON.parse(await file.text());
-    if (version !== 1 || !Array.isArray(photos) || photos.length !== poseCount ||
-        photos.some((photo) => typeof photo !== 'string' || !/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(photo))) {
-      throw new Error('Invalid booth file');
-    }
-    await Promise.all(photos.map(decode));
-    if (!friend.length) friendOnLeft = mine.length === 0;
-    friend = photos;
-    showResult();
-  } catch {
-    $('status').textContent = 'That file couldn’t be opened. Ask your friend for the .merry file from this booth.';
-  }
 }
 
 async function decode(source) {
@@ -217,7 +184,7 @@ async function downloadStrip() {
         photoWidth, photoHeight);
     });
     canvas.toBlob((blob) => {
-      if (blob) save(blob, 'merry-together-photo-strip.png');
+      if (blob) save(blob, 'keroppi-photo-strip.png');
       else $('status').textContent = 'The photo strip couldn’t be exported. Try downloading it again.';
     }, 'image/png');
   } catch {
@@ -258,17 +225,180 @@ $('spotify-form').addEventListener('submit', (event) => {
   status.textContent = 'Press Play in the Spotify player to start your song.';
 });
 
-$('start').addEventListener('click', startCamera);
-$('retake').addEventListener('click', startCamera);
-$('open').addEventListener('click', () => fileInput.click());
-fileInput.addEventListener('change', loadHalf);
+const roomIdPattern = /^[a-f0-9]{32}$/;
+const invite = new URL(location.href).searchParams.get('room');
+let roomId = null;
+let draftRoomId = null;
+let token;
+let revision = -1;
+let joined = false;
+let connecting = Boolean(invite);
+let uploading = false;
+let pendingPhotos = null;
+let roomError = '';
+
+function roomToken() {
+  if (token) return token;
+  try {
+    token = sessionStorage.getItem('keroppi-booth-token');
+  } catch {}
+  if (!roomIdPattern.test(token || '')) {
+    token = Array.from(crypto.getRandomValues(new Uint8Array(16)),
+      (byte) => byte.toString(16).padStart(2, '0')).join('');
+    try {
+      sessionStorage.setItem('keroppi-booth-token', token);
+    } catch {}
+  }
+  return token;
+}
+
+async function requestRoom(path, method = 'GET', photos) {
+  const headers = { 'X-Booth-Token': roomToken() };
+  if (method === 'GET') headers['X-Booth-Revision'] = String(revision);
+  if (photos) headers['Content-Type'] = 'application/json';
+  const response = await fetch('./api/rooms' + path, {
+    method,
+    headers,
+    body: photos ? JSON.stringify(photos) : undefined,
+    signal: AbortSignal.timeout(12000),
+  });
+  const data = await response.json().catch(() => null);
+  if (!response.ok || !data) {
+    const error = new Error(data?.error || 'Could not reach the booth server.');
+    error.status = response.status;
+    throw error;
+  }
+  return data;
+}
+
+function refreshControls() {
+  const online = Boolean(roomId);
+  const ready = mine.length && friend.length;
+  $('mode').textContent = online || invite ? 'Two devices' : 'One device';
+  $('online').hidden = online || Boolean(invite) || !mine.length || Boolean(friend.length);
+  $('online').disabled = connecting;
+  $('room').hidden = !online;
+  $('local').hidden = !online && !invite;
+  $('start').hidden = Boolean(invite) && !online;
+  $('start').disabled = connecting || uploading || Boolean(pendingPhotos) || (online && Boolean(roomError));
+  $('start').textContent = online
+    ? (mine.length ? 'Retake my half' : 'Take my half')
+    : (mine.length ? 'Retake left side' : 'Take left side');
+  $('second').hidden = online || Boolean(invite) || !mine.length;
+  $('second').disabled = connecting;
+  $('second').textContent = friend.length ? 'Retake right side' : 'Take right side';
+  $('download').hidden = !ready;
+  $('retry').hidden = !pendingPhotos;
+  $('retry').disabled = uploading || Boolean(roomError);
+  $('status').textContent = roomError || (connecting ? 'Connecting to the booth?'
+    : uploading ? 'Syncing your photos?'
+    : pendingPhotos ? 'Your photos are still here. Retry syncing to send them.'
+    : ready ? 'Both halves are ready.'
+    : online && !joined ? 'Share the invite link with your friend.'
+    : online && mine.length ? 'Waiting for the other device to take its photos.'
+    : online && friend.length ? 'The other half is ready. Take your four poses.'
+    : online ? 'Both devices are connected. Take your four poses.'
+    : mine.length ? 'Take the right side here or send your partner a link.'
+    : 'Take four poses for each side using this camera.');
+}
+
+function applyRoom(state) {
+  if (Number(state.revision) <= revision) return;
+  revision = Number(state.revision);
+  const changed = JSON.stringify(mine) !== JSON.stringify(state.mine) ||
+    JSON.stringify(friend) !== JSON.stringify(state.other);
+  mine = state.mine;
+  friend = state.other;
+  friendOnLeft = state.role === 'guest';
+  joined = state.joined;
+  if (changed || revision === 0) showResult();
+  else render();
+}
+
+async function pollRoom() {
+  try {
+    applyRoom(await requestRoom('/' + roomId));
+  } catch (error) {
+    if ([403, 404].includes(error.status)) {
+      roomError = error.message;
+      refreshControls();
+      return;
+    }
+    $('status').textContent = 'Connection interrupted. Trying to reconnect?';
+  }
+  setTimeout(pollRoom, 2000);
+}
+
+async function connectRoom(create) {
+  if (create && (connecting || roomId || !mine.length || friend.length)) return;
+  connecting = true;
+  refreshControls();
+  try {
+    if (create && !draftRoomId) draftRoomId = (await requestRoom('', 'POST')).id;
+    const id = create ? draftRoomId : invite;
+    if (!roomIdPattern.test(id)) throw new Error('This invitation link is invalid.');
+    const state = create
+      ? await requestRoom('/' + id + '/photos', 'PUT', mine)
+      : await requestRoom('/' + id + '/join', 'POST');
+    roomId = id;
+    const link = new URL(location.href);
+    link.searchParams.set('room', id);
+    history.replaceState(null, '', link);
+    $('invite').value = link.href;
+    connecting = false;
+    applyRoom(state);
+    if (create) $('copy').focus();
+    setTimeout(pollRoom, 2000);
+  } catch (error) {
+    connecting = false;
+    if (!create) roomError = error.message;
+    refreshControls();
+    if (create) {
+      if ([403, 404].includes(error.status)) draftRoomId = null;
+      $('status').textContent = 'Could not make the link. Your photos are still here. Try again.';
+    }
+  }
+}
+
+async function syncPhotos() {
+  if (uploading || !pendingPhotos) return;
+  uploading = true;
+  refreshControls();
+  try {
+    const state = await requestRoom('/' + roomId + '/photos', 'PUT', pendingPhotos);
+    applyRoom(state);
+    pendingPhotos = null;
+  } catch (error) {
+    if ([403, 404].includes(error.status)) roomError = error.message;
+  } finally {
+    uploading = false;
+    refreshControls();
+  }
+}
+
+$('online').addEventListener('click', () => connectRoom(true));
+$('retry').addEventListener('click', syncPhotos);
+$('copy').addEventListener('click', async () => {
+  const field = $('invite');
+  try {
+    await navigator.clipboard.writeText(field.value);
+    $('invite-status').textContent = 'Link copied.';
+  } catch {
+    field.focus();
+    field.select();
+    $('invite-status').textContent = 'Copy the selected link to share it.';
+  }
+});
+
+$('start').addEventListener('click', () => startCamera('left'));
+$('second').addEventListener('click', () => startCamera('right'));
 $('cancel').addEventListener('click', closeCapture);
 camera.addEventListener('cancel', (event) => {
   event.preventDefault();
   closeCapture();
 });
 $('shoot').addEventListener('click', takePhotos);
-$('share').addEventListener('click', shareHalf);
 $('download').addEventListener('click', downloadStrip);
 window.addEventListener('pagehide', closeCapture);
 render();
+if (invite) connectRoom(false);

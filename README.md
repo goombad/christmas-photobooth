@@ -1,23 +1,26 @@
-# Merry Together
+# Keroppi Photo Booth
 
-A pastel Keroppi Christmas photobooth for two people in different places. Each person takes four color webcam photos. The booth pairs the poses and exports a printable PNG.
+Take two sets of four photos and download the combined strip as a PNG.
 
 ## Run locally
 
+Requires Python 3.10 or later. From the repository directory, run:
+
 ```powershell
-py -m http.server 8000 --bind 127.0.0.1
+py server.py
 ```
 
-Open http://localhost:8000 and allow camera access. For use across devices, serve the repository through an HTTPS static host and share its address.
+Open http://localhost:8000 and allow camera access. Select **Take left side** and then **Take right side** to use the same camera for both halves.
 
-## Make a strip
+## Use two devices
 
-1. Select **Start my half** and take four poses.
-2. Select **Send my half** and send the resulting `.merry` file and booth address to your friend.
-3. Your friend selects **Open a friend’s half**, opens the file, and takes their four poses.
-4. Select **Download photo strip**. Your friend can send the PNG back to you.
+1. Deploy `server.py` on a host that runs Python and serves the booth over HTTPS. A static host alone cannot run the room API.
+2. On the HTTPS site, select **Take left side** and take your four photos. Select **Create invite link**, then **Copy link** and send it to your partner.
+3. Your partner opens the link, sees your four photos, and selects **Take my half**. Both devices can download the completed strip after their photos sync.
 
-If you already have your friend’s file, open it before or after taking your poses. Camera frames stay in the browser until you download or share them. Save your half or the finished strip before reloading the page.
+The server defaults to `127.0.0.1:8000`. Set `BOOTH_HOST=0.0.0.0` if the host needs to expose the HTTP port behind its HTTPS proxy, and set `PORT` as required by the host. Run a single server instance and set `BOOTH_DATABASE` to a writable SQLite path on a persistent volume if rooms should survive a deployment.
+
+Keep the invite link private. The first device to open it takes the second slot. Keep the room tab open to keep access to your slot, including if you reload it. Online photos are stored by the booth server, and room access expires after 24 hours. Expired rooms are cleaned up when the server starts or when a new room is created. In one-device mode, photos stay in the browser until downloaded.
 
 ## Choose a Spotify song
 

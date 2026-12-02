@@ -21,3 +21,5 @@ Thumbs.db
 
 # Logs
 *.log
+/rooms.sqlite3*
+/__pycache__/
